@@ -28,6 +28,7 @@ The goal is not content volume. The goal is better business thinking.
 - **Live business news ingestion** from monitored RSS feeds.
 - **MBA relevance scoring** and category routing.
 - **Article intelligence pages** with strategic analysis, stakeholder impact, frameworks, GDPI prep, counterarguments, and 60-second answers.
+- **Instant article opening with background Gemma 2 9B upgrades** so uncached stories do not trap users on a loading screen.
 - **Intelligent MBA Mentor** embedded inside each article for contextual strategic discussion.
 - **Per-user saved articles and mentor memory**.
 - **Security-hardened backend** with HttpOnly sessions, origin checks, rate limits, CSP, prompt sanitization, and strict API validation.

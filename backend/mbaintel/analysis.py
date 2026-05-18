@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import re
+import threading
+import time
 from typing import Any
 
 import requests
@@ -9,6 +11,12 @@ from .config import MAX_REMOTE_HTML_BYTES, OLLAMA_MODEL
 from .llm import generate_json, load_system_prompt
 from .security import is_safe_url, sanitize_for_prompt
 from .storage import cached_analysis, save_analysis
+
+
+ANALYSIS_IN_PROGRESS: dict[str, float] = {}
+ANALYSIS_LOCK = threading.Lock()
+ANALYSIS_SEMAPHORE = threading.BoundedSemaphore(1)
+ANALYSIS_MAX_AGE_SECONDS = 900
 
 
 FRAMEWORK_HINTS = [
@@ -166,10 +174,10 @@ def sector_language(category: str) -> dict[str, str]:
     )
 
 
-def fallback_analysis(item: dict[str, Any]) -> dict[str, Any]:
+def fallback_analysis(item: dict[str, Any], *, include_remote_context: bool = True) -> dict[str, Any]:
     title = item["title"]
     category = item["category"]
-    context = article_context(item)
+    context = article_context(item) if include_remote_context else ""
     fws = frameworks_for(item)
     sector = sector_language(category)
     snippet = context[:360] if context else item["summary"][:360]
@@ -442,17 +450,96 @@ def normalize(payload: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def cached_payload_for_view(item: dict[str, Any], cached: dict[str, Any], *, status: str = "complete", pending: bool = False) -> dict[str, Any]:
+    return {
+        **item,
+        "provider": cached.get("provider", "rules"),
+        "model": cached.get("model", "fallback"),
+        "cached": True,
+        "analysisStatus": status,
+        "backgroundPending": pending,
+        **normalize(cached, item),
+    }
+
+
+def instant_article_analysis(item: dict[str, Any], *, status: str = "generating") -> dict[str, Any]:
+    return {
+        **item,
+        "provider": "instant",
+        "model": "fast-rules",
+        "cached": False,
+        "analysisStatus": status,
+        "backgroundPending": True,
+        **fallback_analysis(item, include_remote_context=False),
+    }
+
+
+def is_analysis_running(article_id: str) -> bool:
+    current = time.time()
+    with ANALYSIS_LOCK:
+        stale = [key for key, started_at in ANALYSIS_IN_PROGRESS.items() if current - started_at > ANALYSIS_MAX_AGE_SECONDS]
+        for key in stale:
+            ANALYSIS_IN_PROGRESS.pop(key, None)
+        return article_id in ANALYSIS_IN_PROGRESS
+
+
+def _mark_analysis_started(article_id: str) -> bool:
+    current = time.time()
+    with ANALYSIS_LOCK:
+        if article_id in ANALYSIS_IN_PROGRESS:
+            return False
+        ANALYSIS_IN_PROGRESS[article_id] = current
+        return True
+
+
+def _mark_analysis_finished(article_id: str) -> None:
+    with ANALYSIS_LOCK:
+        ANALYSIS_IN_PROGRESS.pop(article_id, None)
+
+
+def enqueue_deep_analysis(item: dict[str, Any], *, force: bool = False) -> bool:
+    article_id = item["id"]
+    if not _mark_analysis_started(article_id):
+        return False
+
+    def worker() -> None:
+        try:
+            with ANALYSIS_SEMAPHORE:
+                analyze_article(item, force=True)
+        except Exception as exc:
+            print(f"[MBAIntel analysis worker] {article_id}: {exc}")
+        finally:
+            _mark_analysis_finished(article_id)
+
+    thread = threading.Thread(target=worker, daemon=True, name=f"mbaintel-analysis-{article_id[:8]}")
+    thread.start()
+    return True
+
+
+def analyze_article_progressive(item: dict[str, Any], force: bool = False) -> dict[str, Any]:
+    cached = cached_analysis(item["id"])
+    if cached and not force:
+        provider = str(cached.get("provider", "rules"))
+        model = str(cached.get("model", "fallback"))
+        stale = provider != "ollama" or model != OLLAMA_MODEL
+        if stale:
+            enqueue_deep_analysis(item, force=True)
+            return cached_payload_for_view(item, cached, status="upgrading", pending=True)
+        return cached_payload_for_view(item, cached)
+
+    if cached and force:
+        enqueue_deep_analysis(item, force=True)
+        return cached_payload_for_view(item, cached, status="refreshing", pending=True)
+
+    enqueue_deep_analysis(item, force=True)
+    return instant_article_analysis(item, status="generating" if is_analysis_running(item["id"]) else "queued")
+
+
 def analyze_article(item: dict[str, Any], force: bool = False) -> dict[str, Any]:
     if not force:
         cached = cached_analysis(item["id"])
         if cached:
-            return {
-                **item,
-                "provider": cached.get("provider", "rules"),
-                "model": cached.get("model", "fallback"),
-                "cached": True,
-                **normalize(cached, item),
-            }
+            return cached_payload_for_view(item, cached)
 
     context = article_context(item)
     provider = "rules"
@@ -469,6 +556,14 @@ def analyze_article(item: dict[str, Any], force: bool = False) -> dict[str, Any]
     else:
         analysis = fallback_analysis(item)
 
-    full_payload = {**item, "provider": provider, "model": model, "cached": False, **analysis}
+    full_payload = {
+        **item,
+        "provider": provider,
+        "model": model,
+        "cached": False,
+        "analysisStatus": "complete",
+        "backgroundPending": False,
+        **analysis,
+    }
     save_analysis(item["id"], full_payload, provider, model)
     return full_payload

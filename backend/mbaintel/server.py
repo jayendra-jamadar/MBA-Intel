@@ -7,7 +7,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__
-from .analysis import analyze_article
+from .analysis import analyze_article, analyze_article_progressive
 from .config import CATEGORIES, DB_PATH, FRONTEND_DIR, HOST, OLLAMA_MODEL, PORT, USE_OLLAMA
 from .llm import ollama_available
 from .mentor import mentor_reply, mentor_thread
@@ -203,7 +203,7 @@ class MBAIntelHandler(SimpleHTTPRequestHandler):
                 if not item:
                     return json_response(self, {"error": "Article not found"}, HTTPStatus.NOT_FOUND)
                 payload = read_json_body(self)
-                analysis = analyze_article(item, force=False)
+                analysis = analyze_article_progressive(item, force=False)
                 return json_response(self, mentor_reply(item, analysis, user, payload.get("question")))
             if path.startswith("/api/news/") and path.endswith("/save"):
                 user = self.require_user()
@@ -326,6 +326,7 @@ class MBAIntelHandler(SimpleHTTPRequestHandler):
     def handle_article(self, article_id: str, query_string: str) -> None:
         params = parse_qs(query_string)
         force = params.get("refresh", ["0"])[0] == "1"
+        wait_for_deep = params.get("wait", ["0"])[0] == "1"
         user = self.require_user()
         if not user:
             return
@@ -337,7 +338,9 @@ class MBAIntelHandler(SimpleHTTPRequestHandler):
             item = get_article(article_id, user["id"])
         if not item:
             return json_response(self, {"error": "Article not found"}, HTTPStatus.NOT_FOUND)
-        return json_response(self, analyze_article(item, force=force))
+        if wait_for_deep:
+            return json_response(self, analyze_article(item, force=force))
+        return json_response(self, analyze_article_progressive(item, force=force))
 
 
 def main() -> None:

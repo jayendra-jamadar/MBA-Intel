@@ -1,6 +1,10 @@
 const articlePage = document.getElementById("articlePage");
 let currentObserver = null;
 let currentArticleData = null;
+let analysisPollTimer = null;
+let analysisPollAttempts = 0;
+const ANALYSIS_POLL_INTERVAL_MS = 6000;
+const ANALYSIS_MAX_POLLS = 70;
 
 function escapeHtml(value) {
   return String(value || "")
@@ -43,20 +47,95 @@ async function loadArticle({ refresh = false } = {}) {
     return;
   }
 
-  articlePage.innerHTML = '<div class="art-loader"><div class="loader-pulse"></div><p>Generating Business Intelligence Card...</p></div>';
+  stopAnalysisPolling();
+  articlePage.innerHTML = '<div class="art-loader"><div class="loader-pulse"></div><p>Opening intelligence card...</p></div>';
   try {
     const suffix = refresh ? "?refresh=1" : "";
-    const response = await fetch(`/api/article/${encodeURIComponent(id)}${suffix}`);
+    const response = await fetch(`/api/article/${encodeURIComponent(id)}${suffix}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`Server returned ${response.status}`);
     const data = await response.json();
     if (data.error) throw new Error(data.error);
     document.title = `${data.title} - MBAIntel`;
     renderArticle(normalizeArticleForView(data));
     observeSections();
+    if (isDeepAnalysisPending(data)) scheduleAnalysisPolling(data.id);
     window.dispatchEvent(new CustomEvent("mbaintel:article-rendered"));
   } catch (error) {
     articlePage.innerHTML = `<div class="art-loader"><p>Could not load article: ${escapeHtml(error.message)}. <a href="/">Return to feed</a></p></div>`;
   }
+}
+
+function stopAnalysisPolling() {
+  if (analysisPollTimer) {
+    clearTimeout(analysisPollTimer);
+    analysisPollTimer = null;
+  }
+  analysisPollAttempts = 0;
+}
+
+function isDeepAnalysisPending(data) {
+  return Boolean(data?.backgroundPending) || ["generating", "queued", "refreshing", "upgrading"].includes(data?.analysisStatus);
+}
+
+function analysisBanner(data) {
+  const provider = String(data.provider || "");
+  const model = String(data.model || "");
+  if (isDeepAnalysisPending(data)) {
+    const label = data.analysisStatus === "refreshing" ? "Refreshing deep analysis" : "Deep analysis preparing";
+    return `
+      <div class="analysis-status is-pending" id="analysisStatus">
+        <span>${escapeHtml(label)}</span>
+        <strong>Fast MBA brief is ready. Gemma 2 9B is upgrading this article in the background.</strong>
+      </div>
+    `;
+  }
+  if (provider === "ollama") {
+    return `
+      <div class="analysis-status is-ready" id="analysisStatus">
+        <span>Deep analysis ready</span>
+        <strong>${escapeHtml(model || "Gemma 2 9B")}</strong>
+      </div>
+    `;
+  }
+  return `
+    <div class="analysis-status" id="analysisStatus">
+      <span>Fast MBA brief</span>
+      <strong>Deep model will upgrade uncached stories automatically.</strong>
+    </div>
+  `;
+}
+
+function setAnalysisStatus(message) {
+  const status = document.getElementById("analysisStatus");
+  const strong = status?.querySelector("strong");
+  if (strong) strong.textContent = message;
+}
+
+function scheduleAnalysisPolling(articleId) {
+  if (analysisPollAttempts >= ANALYSIS_MAX_POLLS) {
+    setAnalysisStatus("The fast brief remains usable. Deep analysis is still taking longer than expected.");
+    return;
+  }
+  analysisPollTimer = setTimeout(async () => {
+    analysisPollAttempts += 1;
+    try {
+      const response = await fetch(`/api/article/${encodeURIComponent(articleId)}`, { cache: "no-store" });
+      if (!response.ok) throw new Error(`Server returned ${response.status}`);
+      const payload = await response.json();
+      if (payload.error) throw new Error(payload.error);
+      if (!isDeepAnalysisPending(payload)) {
+        renderArticle(normalizeArticleForView(payload));
+        observeSections();
+        window.dispatchEvent(new CustomEvent("mbaintel:article-rendered"));
+        return;
+      }
+      setAnalysisStatus("Gemma 2 9B is still building the deeper analysis. You can keep reading this page.");
+      scheduleAnalysisPolling(articleId);
+    } catch {
+      setAnalysisStatus("Still preparing the deep analysis. The current brief remains available.");
+      scheduleAnalysisPolling(articleId);
+    }
+  }, ANALYSIS_POLL_INTERVAL_MS);
 }
 
 function normalizeArticleForView(article) {
@@ -150,6 +229,7 @@ function renderArticle(data) {
           <button class="art-action art-btn-outline" type="button" id="saveBtn">${saved ? "★ Saved" : "☆ Save for Prep"}</button>
           <button class="art-action art-btn-accent" type="button" id="regenBtn">↻ Regenerate Analysis</button>
         </div>
+        ${analysisBanner(data)}
       </div>
     </section>
 

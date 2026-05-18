@@ -41,12 +41,15 @@ def main() -> None:
     assert payload["items"], "Expected at least one news item"
 
     first = payload["items"][0]
-    article = session.get(f"{BASE_URL}/api/article/{first['id']}", timeout=360)
+    article_started = time.perf_counter()
+    article = session.get(f"{BASE_URL}/api/article/{first['id']}", timeout=30)
+    article_elapsed = time.perf_counter() - article_started
     article.raise_for_status()
     analysis = article.json()
     assert analysis["contextSnapshot"]
     assert analysis["mbaThinkingLayer"]["frameworks"]
     assert analysis["interviewGdpiLayer"]["piQuestions"]
+    assert article_elapsed < 8, f"Progressive article response was too slow: {article_elapsed:.2f}s"
 
     print(
         json.dumps(
@@ -56,6 +59,9 @@ def main() -> None:
                 "first_title": first["title"],
                 "analysis_provider": analysis["provider"],
                 "analysis_model": analysis["model"],
+                "analysis_status": analysis.get("analysisStatus"),
+                "background_pending": analysis.get("backgroundPending"),
+                "article_elapsed_seconds": round(article_elapsed, 2),
                 "frameworks": analysis["mbaThinkingLayer"]["frameworks"],
             },
             indent=2,

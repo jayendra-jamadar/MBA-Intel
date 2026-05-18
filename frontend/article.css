@@ -307,6 +307,57 @@ a:focus-visible {
   transform: translateY(0);
 }
 
+.analysis-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  width: fit-content;
+  max-width: min(100%, 720px);
+  border: 1px solid rgba(255, 250, 240, 0.22);
+  border-radius: 8px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  color: rgba(255, 250, 240, 0.82);
+  background: rgba(255, 250, 240, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.analysis-status span {
+  color: var(--gold);
+  font-size: 0.72rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.analysis-status strong {
+  color: #fffaf0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.analysis-status.is-pending::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 0 rgba(184, 137, 61, 0.6);
+  animation: analysisPulse 1.5s ease-out infinite;
+}
+
+.analysis-status.is-ready {
+  border-color: rgba(13, 107, 93, 0.45);
+  background: rgba(13, 107, 93, 0.18);
+}
+
+@keyframes analysisPulse {
+  0% { box-shadow: 0 0 0 0 rgba(184, 137, 61, 0.5); }
+  100% { box-shadow: 0 0 0 12px rgba(184, 137, 61, 0); }
+}
+
 .art-section {
   border: 1px solid var(--line);
   border-radius: 8px;
