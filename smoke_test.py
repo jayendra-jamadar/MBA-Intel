@@ -41,7 +41,7 @@ def main() -> None:
     assert payload["items"], "Expected at least one news item"
 
     first = payload["items"][0]
-    article = session.get(f"{BASE_URL}/api/article/{first['id']}", timeout=140)
+    article = session.get(f"{BASE_URL}/api/article/{first['id']}", timeout=360)
     article.raise_for_status()
     analysis = article.json()
     assert analysis["contextSnapshot"]

@@ -6,6 +6,7 @@ from http import HTTPStatus
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
+from . import __version__
 from .analysis import analyze_article
 from .config import CATEGORIES, DB_PATH, FRONTEND_DIR, HOST, OLLAMA_MODEL, PORT, USE_OLLAMA
 from .llm import ollama_available
@@ -236,7 +237,7 @@ class MBAIntelHandler(SimpleHTTPRequestHandler):
                 self,
                 {
                     "ok": True,
-                    "version": "2.0.0-experimental",
+                    "version": __version__,
                     "database": str(DB_PATH),
                     "articles": count_articles(),
                     "ollamaEnabled": USE_OLLAMA,

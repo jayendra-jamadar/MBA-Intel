@@ -8,7 +8,7 @@ from typing import Any
 
 import requests
 
-from .config import ALLOW_REMOTE_LLM, OLLAMA_MODEL, OLLAMA_URL, PROMPTS_DIR, USE_OLLAMA, ollama_is_loopback
+from .config import ALLOW_REMOTE_LLM, OLLAMA_MODEL, OLLAMA_TIMEOUT_SECONDS, OLLAMA_URL, PROMPTS_DIR, USE_OLLAMA, ollama_is_loopback
 
 
 OLLAMA_STATUS = {"checked_at": 0.0, "available": False}
@@ -63,7 +63,7 @@ def generate_json(prompt: str, *, temperature: float = 0.25, num_predict: int = 
             "stream": False,
             "options": {"temperature": temperature, "num_predict": num_predict},
         },
-        timeout=120,
+        timeout=OLLAMA_TIMEOUT_SECONDS,
     )
     response.raise_for_status()
     raw = response.json().get("response", "")

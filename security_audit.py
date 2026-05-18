@@ -90,7 +90,7 @@ def main() -> None:
         mentor = session.post(
             f"{BASE_URL}/api/article/{article_id}/mentor",
             json={"question": "What is the central strategic tension here?"},
-            timeout=160,
+            timeout=360,
         )
         mentor_payload = mentor.json() if mentor.headers.get("Content-Type", "").startswith("application/json") else {}
         results.append(

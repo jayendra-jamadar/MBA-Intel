@@ -29,7 +29,8 @@ http://127.0.0.1:8100
 | `MBAINTEL_ALLOWED_ORIGINS` | Comma-separated allowed origins for POST requests. |
 | `MBAINTEL_USE_OLLAMA` | `1` for local Ollama; `0` for fallback analysis only. |
 | `OLLAMA_URL` | Local/trusted LLM endpoint. |
-| `OLLAMA_MODEL` | Model name. |
+| `OLLAMA_MODEL` | Model name. Default local setup uses `gemma2:9b`. |
+| `OLLAMA_TIMEOUT_SECONDS` | Local model generation timeout. Use `300` for Gemma 2 9B on normal machines. |
 | `MBAINTEL_ALLOW_REMOTE_LLM` | Keep `0` unless a remote LLM endpoint is private and trusted. |
 
 ## 3. Database

@@ -27,7 +27,8 @@ HOST = os.getenv("MBAINTEL_HOST", "0.0.0.0" if os.getenv("MBAINTEL_ENV", "develo
 CACHE_SECONDS = env_int("MBAINTEL_CACHE_SECONDS", 900, 60, 3600)
 MAX_ITEMS_PER_FEED = env_int("MBAINTEL_MAX_ITEMS_PER_FEED", 40, 10, 80)
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma2:2b")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma2:9b")
+OLLAMA_TIMEOUT_SECONDS = env_int("OLLAMA_TIMEOUT_SECONDS", 300, 30, 600)
 USE_OLLAMA = os.getenv("MBAINTEL_USE_OLLAMA", "1") != "0"
 ALLOW_REMOTE_LLM = os.getenv("MBAINTEL_ALLOW_REMOTE_LLM", "0") == "1"
 APP_ENV = os.getenv("MBAINTEL_ENV", "development").lower()
