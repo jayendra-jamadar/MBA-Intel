@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: mbaintel-ai
+    env: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python backend/run.py
+    envVars:
+      - key: MBAINTEL_ENV
+        value: production
+      - key: MBAINTEL_HOST
+        value: 0.0.0.0
+      - key: MBAINTEL_USE_OLLAMA
+        value: "0"
+      - key: MBAINTEL_ALLOWED_ORIGINS
+        sync: false
+      - key: MBAINTEL_ALLOW_REMOTE_LLM
+        value: "0"
+    disk:
+      name: mbaintel-data
+      mountPath: /opt/render/project/src/data
+      sizeGB: 1

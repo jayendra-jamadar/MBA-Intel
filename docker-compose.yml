@@ -1,0 +1,17 @@
+services:
+  mbaintel:
+    build: .
+    ports:
+      - "8100:8100"
+    environment:
+      MBAINTEL_ENV: production
+      MBAINTEL_HOST: 0.0.0.0
+      MBAINTEL_PORT: 8100
+      MBAINTEL_ALLOWED_ORIGINS: http://localhost:8100,http://127.0.0.1:8100
+      MBAINTEL_USE_OLLAMA: "0"
+    volumes:
+      - mbaintel_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  mbaintel_data:

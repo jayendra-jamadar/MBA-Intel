@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MBAIntel | Executive Intelligence</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:opsz,wght@6..72,500;6..72,650;6..72,750&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css?v=account-menu" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-top">
+        <a class="brand" href="/">
+          <img src="logo.png" alt="MBAIntel Logo" class="brand-logo" />
+          <span>MBA<strong>INTEL</strong></span>
+        </a>
+        <div class="account-menu" id="accountMenu">
+          <button class="account-button" id="accountButton" type="button" aria-haspopup="menu" aria-expanded="false">
+            <span class="account-avatar" id="accountAvatar">MI</span>
+            <span class="account-copy">
+              <span class="account-name" id="accountName">Loading account</span>
+              <span class="account-mode" id="accountMode">Secure session</span>
+            </span>
+            <span class="account-chevron" aria-hidden="true">v</span>
+          </button>
+          <div class="account-dropdown" id="accountDropdown" role="menu" hidden>
+            <div class="account-card">
+              <span class="account-avatar account-avatar-large" id="accountAvatarLarge">MI</span>
+              <div>
+                <strong id="accountDropdownName">Loading account</strong>
+                <p id="accountDropdownEmail">Checking secure session...</p>
+              </div>
+            </div>
+            <div class="account-meta">
+              <span id="accountInterestText">Personalized feed</span>
+              <span id="accountSavedText">0 saved for prep</span>
+            </div>
+            <button class="account-signout" id="logoutButton" type="button" role="menuitem">Sign out</button>
+          </div>
+        </div>
+      </div>
+      <nav class="nav-tabs" aria-label="News categories">
+        <button class="is-active" type="button" data-category="All">All</button>
+        <button type="button" data-category="Top">Top</button>
+        <button type="button" data-category="Macroeconomics">Macro</button>
+        <button type="button" data-category="Startups">Startups</button>
+        <button type="button" data-category="AI">AI</button>
+        <button type="button" data-category="Geopolitics">Geopolitics</button>
+        <button type="button" data-category="Corporate">Corporate</button>
+      </nav>
+    </header>
+
+    <main class="page">
+      <section class="brief-head">
+        <canvas class="brief-scene" id="briefScene" aria-hidden="true"></canvas>
+        <div class="brief-copy">
+          <p class="kicker">Daily MBA intelligence brief</p>
+          <h1>Today&apos;s business signals, decoded for sharp interviews.</h1>
+          <p class="brief-subtitle">High-signal business news with strategic context, managerial implications, and MBA interview angles.</p>
+        </div>
+        <div class="tools">
+          <label class="search" for="searchInput">
+            <span>Search</span>
+            <input id="searchInput" type="search" placeholder="Search company, sector, policy..." />
+          </label>
+          <button class="refresh-button" id="refreshButton" type="button">Refresh</button>
+        </div>
+      </section>
+
+      <section class="status-row" aria-live="polite">
+        <span id="statusText">Loading today&apos;s news...</span>
+        <span id="sourceText">Live RSS backend</span>
+      </section>
+
+      <section class="news-layout">
+        <div class="news-column">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">Intelligence feed</p>
+              <h2>Brief</h2>
+            </div>
+            <span id="countText">0 stories</span>
+          </div>
+          <div class="news-list" id="newsList"></div>
+        </div>
+
+        <aside class="saved-section">
+          <div class="section-heading">
+            <div>
+              <p class="section-kicker">Prep shelf</p>
+              <h2>Saved</h2>
+            </div>
+            <span id="savedCountText">0 stories</span>
+          </div>
+          <div class="saved-list" id="savedList">
+            <p>No saved stories yet.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <script src="script.js?v=account-menu"></script>
+    <script type="module" src="home-motion.js?v=cursor-float"></script>
+  </body>
+</html>

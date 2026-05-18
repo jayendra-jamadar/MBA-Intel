@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MBAIntel | Login</title>
+    <link rel="icon" type="image/png" href="logo.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:opsz,wght@6..72,500;6..72,650;6..72,750&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="login.css" />
+  </head>
+  <body>
+    <main class="auth-page">
+      <section class="auth-hero">
+        <canvas class="auth-scene" id="authScene" aria-hidden="true"></canvas>
+        <div class="brand-line">
+          <img src="logo.png" alt="MBAIntel" />
+          <span>MBA<strong>INTEL</strong></span>
+        </div>
+        <p class="kicker">Private executive intelligence</p>
+        <h1>Login to your MBA business command center.</h1>
+        <p class="auth-copy">A personalized finance, strategy, and interview-prep intelligence layer for ambitious MBA aspirants.</p>
+        <div class="trust-row">
+          <span>Session-secured</span>
+          <span>Personalized feed</span>
+          <span>Saved prep memory</span>
+        </div>
+      </section>
+
+      <section class="auth-panel">
+        <div class="mode-tabs" role="tablist">
+          <button class="is-active" id="showLogin" type="button">Login</button>
+          <button id="showRegister" type="button">Create account</button>
+        </div>
+
+        <form class="auth-form" id="loginForm">
+          <h2>Welcome back</h2>
+          <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required /></label>
+          <label class="check-row"><input name="remember" type="checkbox" checked /> Remember this device</label>
+          <button type="submit">Enter MBAIntel</button>
+        </form>
+
+        <form class="auth-form is-hidden" id="registerForm">
+          <h2>Build your profile</h2>
+          <label>Name <input name="displayName" autocomplete="name" required /></label>
+          <label>Email <input name="email" type="email" autocomplete="email" required /></label>
+          <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required /></label>
+          <fieldset>
+            <legend>Interests</legend>
+            <div class="interest-grid">
+              <label><input type="checkbox" name="interests" value="finance" /> Finance</label>
+              <label><input type="checkbox" name="interests" value="consulting" /> Consulting</label>
+              <label><input type="checkbox" name="interests" value="strategy" /> Strategy</label>
+              <label><input type="checkbox" name="interests" value="operations" /> Operations</label>
+              <label><input type="checkbox" name="interests" value="product" /> Product</label>
+              <label><input type="checkbox" name="interests" value="ai-business" /> AI/business</label>
+              <label><input type="checkbox" name="interests" value="startups" /> Startups</label>
+            </div>
+          </fieldset>
+          <label>MBA goal <input name="mbaGoal" placeholder="IIM interviews, consulting, finance..." /></label>
+          <label>Learning mode
+            <select name="learningPreference">
+              <option value="interview">Interview readiness</option>
+              <option value="deep-strategy">Deep strategy</option>
+              <option value="finance">Finance lens</option>
+              <option value="operator">Operator lens</option>
+            </select>
+          </label>
+          <button type="submit">Create intelligence profile</button>
+        </form>
+
+        <button class="google-button" type="button" disabled>Continue with Google - planned OAuth</button>
+        <button class="forgot-button" type="button" disabled>Password recovery - planned</button>
+        <p class="form-message" id="formMessage" role="status"></p>
+      </section>
+    </main>
+
+    <script type="module" src="login.js"></script>
+  </body>
+</html>

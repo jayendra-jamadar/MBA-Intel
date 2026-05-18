@@ -1,0 +1,8 @@
+{
+  "macro": ["PESTLE", "Monetary Transmission", "Fiscal Multiplier", "Scenario Planning"],
+  "startup": ["Unit Economics", "CAC Payback", "Burn Multiple", "TAM-SAM-SOM", "Network Effects"],
+  "corporate": ["Porter Five Forces", "Value Chain", "BCG Matrix", "Capital Allocation", "Operating Leverage"],
+  "ai": ["Switching Costs", "Adoption Curve", "Build vs Buy", "Data Moat", "Productivity Frontier"],
+  "geopolitics": ["Scenario Planning", "Supply Chain Resilience", "Stakeholder Mapping", "Risk Matrix"],
+  "consumer": ["4Ps", "Jobs to Be Done", "Elasticity", "Brand Positioning"]
+}

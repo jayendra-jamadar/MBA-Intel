@@ -1,0 +1,61 @@
+{
+  "summary": "Clean factual summary from the feed.",
+  "sourceSnippet": "Short extracted source context when available.",
+  "contextSnapshot": "What happened, why now, and the broader strategic setting.",
+  "coreBusinessTension": "The central tradeoff or managerial dilemma.",
+  "whyThisMatters": "Actual business significance and managerial relevance.",
+  "strategicInterpretation": "Competition, operations, positioning, and tradeoffs.",
+  "strategicAnalysis": "Longer premium editorial analysis with first-order and second-order effects.",
+  "aiSummary": {
+    "whatHappened": "Concise event framing.",
+    "whoIsAffected": "Affected stakeholder groups.",
+    "whyNow": "Timing and context.",
+    "shortContext": "One compact business interpretation."
+  },
+  "whyItMattersTable": [
+    { "event": "Signal", "impact": "Managerial consequence." }
+  ],
+  "mbaInsights": {
+    "businessImpact": "Business implication.",
+    "strategicImpact": "Strategic implication.",
+    "financialImpact": "Financial implication.",
+    "operationalImpact": "Operational implication.",
+    "marketImpact": "Market implication."
+  },
+  "mbaThinkingLayer": {
+    "coreFrame": "Frameworks that clarify the managerial decision.",
+    "managerialDilemma": "The real choice a leader faces.",
+    "articulation": "How to speak about it in an interview.",
+    "frameworks": ["PESTLE", "Porter Five Forces"]
+  },
+  "frameworkMapping": [
+    { "framework": "PESTLE", "relevance": "Why this framework clarifies the article." }
+  ],
+  "strategicQuestions": ["A hard managerial question."],
+  "sectorStakeholderImpact": [
+    { "stakeholder": "Consumers", "impact": "Likely effect." }
+  ],
+  "stakeholderPerspectiveAnalysis": [
+    { "stakeholder": "Investors", "impact": "Likely tension or reaction." }
+  ],
+  "interviewGdpiLayer": {
+    "piQuestions": ["Question"],
+    "crossQuestions": ["Challenge"],
+    "gdTopics": ["Topic"],
+    "counterarguments": ["Counterpoint"]
+  },
+  "interviewQuestions": ["Question"],
+  "gdDebate": {
+    "topic": "GD topic",
+    "forPoints": ["Argument for"],
+    "againstPoints": ["Argument against"]
+  },
+  "counterArguments": ["Objection"],
+  "factualBrief": ["Fact"],
+  "futureOutlook": "Probabilistic scenarios and risks.",
+  "sixtySecondAnswer": "Interview-ready response.",
+  "qualityRubric": {
+    "depth": "Depth standard.",
+    "interviewReadiness": "Interview standard."
+  }
+}

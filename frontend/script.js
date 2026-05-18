@@ -6,6 +6,9 @@ const state = {
   loading: false,
   newsRequest: 0,
   analysisRequest: 0,
+  user: null,
+  stats: { savedCount: 0 },
+  accountOpen: false,
 };
 
 const newsList = document.querySelector("#newsList");
@@ -17,6 +20,18 @@ const savedCountText = document.querySelector("#savedCountText");
 const searchInput = document.querySelector("#searchInput");
 const refreshButton = document.querySelector("#refreshButton");
 const categoryButtons = document.querySelectorAll("[data-category]");
+const accountMenu = document.querySelector("#accountMenu");
+const accountButton = document.querySelector("#accountButton");
+const accountDropdown = document.querySelector("#accountDropdown");
+const accountAvatar = document.querySelector("#accountAvatar");
+const accountAvatarLarge = document.querySelector("#accountAvatarLarge");
+const accountName = document.querySelector("#accountName");
+const accountMode = document.querySelector("#accountMode");
+const accountDropdownName = document.querySelector("#accountDropdownName");
+const accountDropdownEmail = document.querySelector("#accountDropdownEmail");
+const accountInterestText = document.querySelector("#accountInterestText");
+const accountSavedText = document.querySelector("#accountSavedText");
+const logoutButton = document.querySelector("#logoutButton");
 
 function escapeHtml(value) {
   return String(value || "")
@@ -28,8 +43,9 @@ function escapeHtml(value) {
 }
 
 function routeLabel(route) {
-  if (route === "premium") return "Interview ready";
-  if (route === "cheap") return "Fast brief";
+  if (route === "premium" || route === "deep-reasoning") return "Interview ready";
+  if (route === "strategic-editorial") return "Strategic editorial";
+  if (route === "cheap" || route === "fast-mba-brief") return "Fast brief";
   return "Context";
 }
 
@@ -41,6 +57,75 @@ function relevanceLabel(score) {
 
 function safeList(value) {
   return Array.isArray(value) ? value : [];
+}
+
+function initials(name) {
+  const parts = String(name || "MBAIntel")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  const letters = parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : String(parts[0] || "MI").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function learningLabel(value) {
+  const labels = {
+    interview: "Interview prep",
+    finance: "Finance lens",
+    strategy: "Strategy lens",
+    operations: "Operator lens",
+    product: "Product lens",
+  };
+  return labels[value] || "Personalized brief";
+}
+
+function setAccountMenu(open) {
+  state.accountOpen = Boolean(open);
+  if (accountDropdown) accountDropdown.hidden = !state.accountOpen;
+  if (accountButton) accountButton.setAttribute("aria-expanded", state.accountOpen ? "true" : "false");
+}
+
+function renderUser() {
+  const user = state.user || {};
+  const displayName = user.displayName || "Loading account";
+  const userInitials = initials(displayName);
+  const interests = safeList(user.interests);
+  const interestCopy = interests.length ? interests.slice(0, 2).join(" + ") : "Personalized feed";
+  const savedCount = Number(state.stats?.savedCount || 0);
+  const savedCopy = `${savedCount} saved for prep`;
+
+  if (accountAvatar) accountAvatar.textContent = userInitials;
+  if (accountAvatarLarge) accountAvatarLarge.textContent = userInitials;
+  if (accountName) accountName.textContent = displayName;
+  if (accountMode) accountMode.textContent = learningLabel(user.learningPreference);
+  if (accountDropdownName) accountDropdownName.textContent = displayName;
+  if (accountDropdownEmail) accountDropdownEmail.textContent = user.email || "Secure MBAIntel session";
+  if (accountInterestText) accountInterestText.textContent = interestCopy;
+  if (accountSavedText) accountSavedText.textContent = savedCopy;
+}
+
+async function loadUser() {
+  try {
+    const response = await fetch("/api/auth/me");
+    if (!response.ok) throw new Error("Could not load user");
+    const payload = await response.json();
+    if (!payload.authenticated) {
+      window.location.href = "/login";
+      return;
+    }
+    state.user = payload.user;
+    state.stats = payload.stats || { savedCount: 0 };
+  } catch {
+    window.location.href = "/login";
+    return;
+  }
+  renderUser();
+}
+
+async function logoutUser() {
+  const response = await fetch("/api/auth/logout", { method: "POST" });
+  if (!response.ok) return;
+  window.location.href = "/login";
 }
 
 async function fetchNews({ force = false } = {}) {
@@ -55,13 +140,24 @@ async function fetchNews({ force = false } = {}) {
   });
   try {
     if (force) {
-      await fetch("/api/news/refresh", { method: "POST" });
+      const refreshResponse = await fetch("/api/news/refresh", { method: "POST" });
+      if (refreshResponse.status === 401) {
+        window.location.href = "/login";
+        return;
+      }
     }
     const response = await fetch(`/api/news?${params.toString()}`);
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
     if (!response.ok) throw new Error(`Backend returned ${response.status}`);
     const payload = await response.json();
     if (requestId !== state.newsRequest) return;
     state.items = payload.items || [];
+    state.user = payload.user || state.user;
+    state.stats = payload.stats || state.stats;
+    renderUser();
     countText.textContent = `${payload.count} ${payload.count === 1 ? "story" : "stories"}`;
     statusText.textContent = `Showing ${payload.count} stories from ${payload.date}`;
     sourceText.textContent = payload.sourceNote || "Live RSS backend";
@@ -137,8 +233,14 @@ async function toggleSave(id, saved) {
 async function fetchSaved() {
   try {
     const response = await fetch("/api/saved");
+    if (response.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
     if (!response.ok) throw new Error("Could not load saved stories");
     const payload = await response.json();
+    state.stats = payload.stats || { savedCount: (payload.items || []).length };
+    renderUser();
     renderSaved(payload.items || []);
   } catch {
     savedList.innerHTML = "<p>Saved stories unavailable.</p>";
@@ -196,4 +298,18 @@ refreshButton.addEventListener("click", () => {
   fetchNews({ force: true });
 });
 
-fetchNews({ force: true });
+if (logoutButton) logoutButton.addEventListener("click", logoutUser);
+if (accountButton) {
+  accountButton.addEventListener("click", () => setAccountMenu(!state.accountOpen));
+}
+
+document.addEventListener("click", (event) => {
+  if (!state.accountOpen || !accountMenu) return;
+  if (!accountMenu.contains(event.target)) setAccountMenu(false);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") setAccountMenu(false);
+});
+
+loadUser().then(() => fetchNews({ force: true }));

@@ -1,0 +1,15 @@
+{
+  "name": "mbaintel-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MBAIntel AI production build: strategic business intelligence, MBA analysis, and mentor discussions.",
+  "scripts": {
+    "check:js": "node --check frontend/script.js && node --check frontend/article.js && node --check frontend/login.js && node --check frontend/home-motion.js && node --check frontend/article-motion.js",
+    "test:smoke": "python smoke_test.py",
+    "test:security": "python security_audit.py",
+    "test:stress": "python stress_test.py"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

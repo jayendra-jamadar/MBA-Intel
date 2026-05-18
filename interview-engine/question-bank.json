@@ -1,0 +1,20 @@
+{
+  "core": [
+    "What is the first-order business impact of this news?",
+    "What is the second-order impact that most candidates may miss?",
+    "Which stakeholder gains bargaining power?",
+    "What is the strongest counterargument to your view?",
+    "If you were the CEO, what would you do in the next 90 days?"
+  ],
+  "strict_iima_cross_questions": [
+    "What assumption is your answer relying on?",
+    "How would your recommendation change if capital became more expensive?",
+    "Are you confusing correlation with causation?",
+    "What evidence would prove your view wrong?"
+  ],
+  "gd_prompts": [
+    "Should businesses prioritize resilience over efficiency?",
+    "Is technology adoption creating productivity or inequality?",
+    "Should policy makers intervene when markets create uneven outcomes?"
+  ]
+}
