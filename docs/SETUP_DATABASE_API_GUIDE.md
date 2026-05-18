@@ -5,7 +5,7 @@ This guide explains the production root build in simple English.
 ## 1. Run Locally
 
 ```powershell
-cd C:\Users\jayen\Documents\Codex\2026-05-16\files-mentioned-by-the-user-mbaintel
+cd D:\Project\MBAIntel-AI
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
@@ -32,6 +32,13 @@ http://127.0.0.1:8100
 | `OLLAMA_MODEL` | Model name. Default local setup uses `gemma2:9b`. |
 | `OLLAMA_TIMEOUT_SECONDS` | Local model generation timeout. Use `300` for Gemma 2 9B on normal machines. |
 | `MBAINTEL_ALLOW_REMOTE_LLM` | Keep `0` unless a remote LLM endpoint is private and trusted. |
+| `MBAINTEL_MENTOR_PROVIDER` | `auto` uses GPT for Think Deeper when `OPENAI_API_KEY` exists, otherwise instant rules. |
+| `MBAINTEL_MENTOR_ALLOW_OLLAMA` | Keep `0` so Think Deeper does not wait on slow local Ollama. |
+| `OPENAI_API_KEY` | Optional GPT API key for the Think Deeper mentor. |
+| `OPENAI_BASE_URL` | Default: `https://api.openai.com/v1`. |
+| `OPENAI_MENTOR_MODEL` | Default: `gpt-5.5` for high-quality mentor replies. |
+| `OPENAI_TIMEOUT_SECONDS` | Default: `45`. |
+| `OPENAI_REASONING_EFFORT` | Default: `low` for fast but still strong mentor reasoning. |
 
 ## 3. Database
 

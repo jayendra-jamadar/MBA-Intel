@@ -8,7 +8,20 @@ from typing import Any
 
 import requests
 
-from .config import ALLOW_REMOTE_LLM, OLLAMA_MODEL, OLLAMA_TIMEOUT_SECONDS, OLLAMA_URL, PROMPTS_DIR, USE_OLLAMA, ollama_is_loopback
+from .config import (
+    ALLOW_REMOTE_LLM,
+    OLLAMA_MODEL,
+    OLLAMA_TIMEOUT_SECONDS,
+    OLLAMA_URL,
+    OPENAI_API_KEY,
+    OPENAI_BASE_URL,
+    OPENAI_MENTOR_MODEL,
+    OPENAI_REASONING_EFFORT,
+    OPENAI_TIMEOUT_SECONDS,
+    PROMPTS_DIR,
+    USE_OLLAMA,
+    ollama_is_loopback,
+)
 
 
 OLLAMA_STATUS = {"checked_at": 0.0, "available": False}
@@ -68,3 +81,57 @@ def generate_json(prompt: str, *, temperature: float = 0.25, num_predict: int = 
     response.raise_for_status()
     raw = response.json().get("response", "")
     return extract_json(raw)
+
+
+def openai_available() -> bool:
+    return bool(OPENAI_API_KEY)
+
+
+def response_text(payload: dict[str, Any]) -> str:
+    direct = payload.get("output_text")
+    if isinstance(direct, str):
+        return direct
+    chunks: list[str] = []
+    output = payload.get("output")
+    if isinstance(output, list):
+        for item in output:
+            if not isinstance(item, dict):
+                continue
+            content = item.get("content")
+            if not isinstance(content, list):
+                continue
+            for part in content:
+                if isinstance(part, dict) and isinstance(part.get("text"), str):
+                    chunks.append(part["text"])
+    return "\n".join(chunks)
+
+
+def generate_openai_json(
+    prompt: str,
+    *,
+    instructions: str,
+    model: str = OPENAI_MENTOR_MODEL,
+    max_output_tokens: int = 1300,
+) -> dict[str, Any] | None:
+    if not openai_available():
+        return None
+    body: dict[str, Any] = {
+        "model": model,
+        "instructions": instructions,
+        "input": prompt,
+        "max_output_tokens": max_output_tokens,
+        "store": False,
+    }
+    if model.startswith(("gpt-5", "o")):
+        body["reasoning"] = {"effort": OPENAI_REASONING_EFFORT}
+    response = requests.post(
+        f"{OPENAI_BASE_URL}/responses",
+        headers={
+            "Authorization": f"Bearer {OPENAI_API_KEY}",
+            "Content-Type": "application/json",
+        },
+        json=body,
+        timeout=OPENAI_TIMEOUT_SECONDS,
+    )
+    response.raise_for_status()
+    return extract_json(response_text(response.json()))

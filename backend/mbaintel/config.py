@@ -31,6 +31,13 @@ OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "gemma2:9b")
 OLLAMA_TIMEOUT_SECONDS = env_int("OLLAMA_TIMEOUT_SECONDS", 300, 30, 600)
 USE_OLLAMA = os.getenv("MBAINTEL_USE_OLLAMA", "1") != "0"
 ALLOW_REMOTE_LLM = os.getenv("MBAINTEL_ALLOW_REMOTE_LLM", "0") == "1"
+OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "").strip()
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+OPENAI_MENTOR_MODEL = os.getenv("OPENAI_MENTOR_MODEL", "gpt-5.5")
+OPENAI_TIMEOUT_SECONDS = env_int("OPENAI_TIMEOUT_SECONDS", 45, 10, 180)
+OPENAI_REASONING_EFFORT = os.getenv("OPENAI_REASONING_EFFORT", "low").strip().lower() or "low"
+MENTOR_PROVIDER = os.getenv("MBAINTEL_MENTOR_PROVIDER", "auto").strip().lower()
+MENTOR_ALLOW_OLLAMA = os.getenv("MBAINTEL_MENTOR_ALLOW_OLLAMA", "0") == "1"
 APP_ENV = os.getenv("MBAINTEL_ENV", "development").lower()
 IS_PRODUCTION = APP_ENV == "production"
 MAX_POST_BYTES = 16_384

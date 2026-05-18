@@ -93,11 +93,19 @@ def main() -> None:
             timeout=360,
         )
         mentor_payload = mentor.json() if mentor.headers.get("Content-Type", "").startswith("application/json") else {}
+        mentor_answer = str(mentor_payload.get("mentor", {}).get("answer", "")).lower()
         results.append(
             {
                 "test": "article mentor returns contextual discussion response",
                 "passed": mentor.ok and bool(mentor_payload.get("mentor", {}).get("answer")) and bool(mentor_payload.get("history")),
                 "actual": mentor.status_code,
+            }
+        )
+        results.append(
+            {
+                "test": "mentor answer stays aligned to the user's question",
+                "passed": mentor.ok and ("tension" in mentor_answer or "strategic" in mentor_answer),
+                "actual": mentor_payload.get("mentor", {}).get("answer", "")[:220],
             }
         )
 

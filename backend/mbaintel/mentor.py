@@ -4,7 +4,8 @@ from typing import Any
 
 import requests
 
-from .llm import generate_json
+from .config import MENTOR_ALLOW_OLLAMA, MENTOR_PROVIDER, OPENAI_MENTOR_MODEL
+from .llm import generate_json, generate_openai_json, openai_available
 from .security import sanitize_for_prompt
 from .storage import add_mentor_message, mentor_history
 
@@ -61,6 +62,24 @@ def discussion_history_text(history: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+MENTOR_INSTRUCTIONS = """
+You are MBAIntel's Intelligent MBA Mentor.
+
+Your first duty is question fidelity: answer the user's exact question, not a nearby generic business topic.
+If the question asks "why", explain causality. If it asks "how would consultants analyze this", structure a consultant-style analysis. If it asks for interview cross-questioning, behave like a strict MBA interviewer. If the article context is insufficient, say what can be inferred and what cannot.
+
+Tone: calm, sharp, human, premium, mentor-like. Avoid robotic greetings and avoid these phrases: "As an AI", "Certainly", "Hope this helps", "Let me explain", "In conclusion", "Overall".
+
+Return ONLY valid JSON with these keys:
+answer, interviewerLens, followUpQuestion, suggestedAngles.
+
+answer: 2-4 short paragraphs. The first sentence must directly answer the exact user question.
+interviewerLens: one concise sentence explaining how an elite MBA interviewer might challenge this.
+followUpQuestion: one reflective question that deepens the user's thinking.
+suggestedAngles: array of 3 short follow-up discussion prompts.
+"""
+
+
 def build_mentor_prompt(question: str, article: dict[str, Any], analysis: dict[str, Any], user: dict[str, Any], history: list[dict[str, Any]]) -> str:
     interests = ", ".join(user.get("interests") or []) or "general MBA preparation"
     context = sanitize_for_prompt(article_discussion_context(article, analysis), 3200)
@@ -68,33 +87,13 @@ def build_mentor_prompt(question: str, article: dict[str, Any], analysis: dict[s
     safe_history = discussion_history_text(history)
 
     return f"""
-You are the MBAIntel Intelligent MBA Mentor.
+PRIMARY QUESTION TO ANSWER:
+{safe_question}
 
-You are not a chatbot. You are a calm, elite MBA mentor and strategic discussion partner. Respond like a perceptive human mentor who improves the user's thinking.
-
-Personality:
-- intellectually sharp but emotionally approachable
-- calm, concise, and premium
-- strategic, nuanced, and practical
-- willing to challenge shallow assumptions without humiliating the user
-
-Teaching method:
-- infer why the user is asking
-- identify the hidden concept or misconception
-- explain progressively
-- connect the answer to the article
-- add one strategic counterpoint
-- add one MBA interview angle when useful
-
-Avoid these phrases: "As an AI", "Certainly", "Hope this helps", "Let me explain", "In conclusion", "Overall".
-
-Return ONLY valid JSON with these keys:
-answer, interviewerLens, followUpQuestion, suggestedAngles.
-
-answer: 2-4 short paragraphs. It should feel like a thoughtful mentor response, not a generic answer.
-interviewerLens: one concise sentence explaining how an elite MBA interviewer might challenge this.
-followUpQuestion: one reflective question that deepens the user's thinking.
-suggestedAngles: array of 3 short follow-up discussion prompts.
+Question fidelity checks before writing:
+- Does the first sentence directly answer this exact question?
+- Did you avoid drifting into a generic summary of the article?
+- Did you use the article context only as evidence for the user's question?
 
 User profile:
 Name: {short(user.get('displayName'), 80)}
@@ -120,7 +119,12 @@ def fallback_mentor_response(question: str, article: dict[str, Any], analysis: d
     strategic = analysis.get("strategicInterpretation") or analysis.get("whyThisMatters") or article.get("summary", "")
     lower_question = question.lower()
 
-    if any(token in lower_question for token in ["interest", "rates", "inflation", "liquidity", "rbi"]):
+    if any(token in lower_question for token in ["why", "reason", "cause", "driver"]):
+        concept = (
+            f"The reason is tied to the article's core tension: {tension}. "
+            "The headline is only the visible layer; the managerial issue is what changed in incentives, constraints, or stakeholder behavior."
+        )
+    elif any(token in lower_question for token in ["interest", "rates", "inflation", "liquidity", "rbi"]):
         concept = (
             "The key idea is that money becomes more selective when rates or inflation pressure rise. "
             "Businesses that depend on cheap capital, discretionary demand, or long payback periods feel that pressure first."
@@ -132,16 +136,20 @@ def fallback_mentor_response(question: str, article: dict[str, Any], analysis: d
         )
     elif any(token in lower_question for token in ["consultant", "case", "analyze"]):
         concept = (
-            "A consultant would first separate the symptom from the driver: what changed, why now, who gains leverage, and what operational constraint decides the outcome. "
-            "The answer becomes stronger when you move from headline to decision."
+            "A consultant would analyze this by separating the symptom from the driver: what changed, why now, who gains leverage, and what operational constraint decides the outcome. "
+            "The answer should move from headline to decision, not from headline to opinion."
         )
     elif any(token in lower_question for token in ["interview", "gd", "iim", "question"]):
         concept = (
-            "In an interview, the panel is rarely testing whether you remember the article. They are testing whether you can convert it into a managerial dilemma, defend assumptions, and handle counterarguments."
+            "An interviewer would test whether you can convert this article into a managerial dilemma, defend assumptions, and handle counterarguments rather than merely remembering facts."
+        )
+    elif any(token in lower_question for token in ["long-term", "future", "next", "outlook"]):
+        concept = (
+            "The long-term implication depends on whether this remains a one-off signal or changes repeated behavior by customers, competitors, investors, or regulators."
         )
     else:
         concept = (
-            "The deeper issue is not the headline itself. It is what the headline reveals about incentives, constraints, and managerial judgment."
+            f"The direct answer is that this question should be read through the article's main managerial tension: {tension}."
         )
 
     answer = (
@@ -162,6 +170,28 @@ def fallback_mentor_response(question: str, article: dict[str, Any], analysis: d
             "Show the strongest counterargument",
         ],
     }
+
+
+def generate_mentor_payload(prompt: str) -> tuple[dict[str, Any] | None, str, str]:
+    provider = MENTOR_PROVIDER if MENTOR_PROVIDER in {"auto", "openai", "ollama", "rules"} else "auto"
+    if provider in {"auto", "openai"} and openai_available():
+        try:
+            payload = generate_openai_json(
+                prompt,
+                instructions=MENTOR_INSTRUCTIONS,
+                model=OPENAI_MENTOR_MODEL,
+                max_output_tokens=1300,
+            )
+            if payload:
+                return payload, "openai", OPENAI_MENTOR_MODEL
+        except requests.RequestException:
+            if provider == "openai":
+                raise
+    if provider == "ollama" or (provider == "auto" and MENTOR_ALLOW_OLLAMA):
+        payload = generate_json(f"{MENTOR_INSTRUCTIONS}\n\n{prompt}", temperature=0.25, num_predict=1100)
+        if payload:
+            return payload, "ollama", "local"
+    return None, "rules", "fallback"
 
 
 def normalize_mentor_payload(payload: dict[str, Any] | None, fallback: dict[str, Any]) -> dict[str, Any]:
@@ -186,8 +216,10 @@ def mentor_reply(article: dict[str, Any], analysis: dict[str, Any], user: dict[s
 
     fallback = fallback_mentor_response(question, article, analysis, user, history)
     payload = None
+    provider = "rules"
+    model = "fallback"
     try:
-        payload = generate_json(build_mentor_prompt(question, article, analysis, user, history), temperature=0.35, num_predict=1400)
+        payload, provider, model = generate_mentor_payload(build_mentor_prompt(question, article, analysis, user, history))
     except requests.RequestException:
         payload = None
 
@@ -201,11 +233,13 @@ def mentor_reply(article: dict[str, Any], analysis: dict[str, Any], user: dict[s
             "interviewerLens": response["interviewerLens"],
             "followUpQuestion": response["followUpQuestion"],
             "suggestedAngles": response["suggestedAngles"],
+            "provider": provider,
+            "model": model,
         },
     )
     return {
         "message": mentor_message,
-        "mentor": response,
+        "mentor": {**response, "provider": provider, "model": model},
         "history": mentor_history(user["id"], article["id"], limit=14),
         "suggestedPrompts": response["suggestedAngles"] or MENTOR_SUGGESTIONS,
     }

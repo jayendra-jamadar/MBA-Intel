@@ -29,7 +29,7 @@ The goal is not content volume. The goal is better business thinking.
 - **MBA relevance scoring** and category routing.
 - **Article intelligence pages** with strategic analysis, stakeholder impact, frameworks, GDPI prep, counterarguments, and 60-second answers.
 - **Instant article opening with background Gemma 2 9B upgrades** so uncached stories do not trap users on a loading screen.
-- **Intelligent MBA Mentor** embedded inside each article for contextual strategic discussion.
+- **Intelligent MBA Mentor** embedded inside each article for contextual strategic discussion, with GPT API routing when `OPENAI_API_KEY` is configured.
 - **Per-user saved articles and mentor memory**.
 - **Security-hardened backend** with HttpOnly sessions, origin checks, rate limits, CSP, prompt sanitization, and strict API validation.
 - **Fallback intelligence engine** so the platform still works when the LLM is unavailable.
@@ -137,6 +137,13 @@ OLLAMA_URL=http://127.0.0.1:11434
 OLLAMA_MODEL=gemma2:9b
 OLLAMA_TIMEOUT_SECONDS=300
 MBAINTEL_ALLOW_REMOTE_LLM=0
+MBAINTEL_MENTOR_PROVIDER=auto
+MBAINTEL_MENTOR_ALLOW_OLLAMA=0
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MENTOR_MODEL=gpt-5.5
+OPENAI_TIMEOUT_SECONDS=45
+OPENAI_REASONING_EFFORT=low
 ```
 
 For production, set:
@@ -153,6 +160,7 @@ MBAIntel can run in two modes:
 
 - **Local LLM mode**: uses Ollama when available.
 - **Fallback mode**: uses deterministic sector-aware reasoning when the model is unavailable.
+- **GPT mentor mode**: set `OPENAI_API_KEY` and keep `MBAINTEL_MENTOR_PROVIDER=auto` to make Think Deeper use the OpenAI Responses API for faster, question-faithful mentor replies. If no key exists, mentor replies use the instant rules engine; Ollama mentor calls stay off unless `MBAINTEL_MENTOR_ALLOW_OLLAMA=1`.
 
 Fallback mode keeps the product functional for demos and deployment environments where no model server is available.
 
